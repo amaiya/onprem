@@ -9,7 +9,7 @@ We are happy to accept your contributions to make `onprem` better! To avoid unne
 
 ## Developing locally
 
-This project was developed with [nbdev](https://github.com/fastai/nbdev).  All code with the exception of `webapp.py` and `console.py` are maintained in notebooks under the `nbs`.  Before contributing, we recommend going through tne [nbdeb tutorial](https://nbdev.fast.ai/tutorials/tutorial.html).
+This project was developed with [nbdev](https://github.com/fastai/nbdev).  All code with the exception of `webapp.py` and `console.py` are maintained in notebooks under the `nbs`.  Before contributing, we recommend going through tne [nbdev tutorial](https://nbdev.fast.ai/tutorials/tutorial.html).
 
 We suggest cloning the repository and then checking out the documentation and notebooks under `nbs` for information on how to call various methods. Documentation is auto-generated from the notebooks.
 
