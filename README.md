@@ -69,29 +69,17 @@ Many LLM backends are supported (e.g., [llama\_cpp](https://github.com/abetlen/l
 
 ---
 
-\<center\>
-
 <div align="center">
 
 <img src="https://raw.githubusercontent.com/amaiya/onprem/refs/heads/master/images/onprem.png" alt="onprem.llm" border="0" width="200" />
 
 </div>
 
-\</center\>
-
-\<center\>
-
 <div align="center">
-
-
-
-</div>
 
 **[Install](https://amaiya.github.io/onprem/#install) &#124; [Usage](https://amaiya.github.io/onprem/#how-to-use) &#124; [Web UI](https://amaiya.github.io/onprem/webapp.html) &#124; [Examples](https://amaiya.github.io/onprem/#examples) &#124; [FAQ](https://amaiya.github.io/onprem/#faq) &#124; [How to Cite](https://amaiya.github.io/onprem/#how-to-cite)**
 
-
-
-\</center\>
+</div>
 
 *Latest News* 🔥
 
