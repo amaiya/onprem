@@ -263,14 +263,9 @@ class LLM:
         in LiteLLM-style syntax.
         """
         if model_url:
-            if "://" not in model_url and model_url.count("/") == 1:
-                # conclude that this is a standard LiteLLM path (e.g., openai/gpt-4o).
-                # A ":" inside the model name (e.g., Ollama tags like llama3:8b or
-                # version suffixes like bedrock-gpt-oss-120b-v1:0) is part of the model
-                # name and must NOT trigger the scheme-splitting logic below.
-                return model_url
-            
-            # Special handling for govcloud-bedrock that supports both :// and / separators
+            # Special handling for govcloud-bedrock that supports both :// and / separators.
+            # This must run before the generic provider/model check below, which would
+            # otherwise return 'govcloud-bedrock/<model>' unchanged.
             if model_url.startswith('govcloud-bedrock'):
                 if '://' in model_url:
                     return model_url.split('://', 1)[1]
@@ -279,7 +274,14 @@ class LLM:
                     return model_url.split('/', 1)[1]
                 else:
                     return os.path.basename(model_url)
-            
+
+            if "://" not in model_url and model_url.count("/") == 1:
+                # conclude that this is a standard LiteLLM path (e.g., openai/gpt-4o).
+                # A ":" inside the model name (e.g., Ollama tags like llama3:8b or
+                # version suffixes like bedrock-gpt-oss-120b-v1:0) is part of the model
+                # name and must NOT trigger the scheme-splitting logic below.
+                return model_url
+
             provider = model_url.split(":")[0]
             if provider.startswith('http'):
                 return None
@@ -1048,8 +1050,14 @@ class LLM:
                 )
             )
         else:
-            # Cloud models - use async callback
-            return await self._prompt_internal(
+            # Cloud models - use async callback.
+            # _prompt_internal is synchronous, so with an async invoke_fn it returns
+            # an un-awaited coroutine (the AIMessage unwrapping inside it never sees
+            # the real response). Await it here and unwrap afterwards. Some paths
+            # (e.g., the pydantic_prompt fallback for response_format) return a
+            # finished result instead, which must not be awaited.
+            import inspect
+            result = self._prompt_internal(
                 prompt=prompt,
                 image_path_or_url=image_path_or_url,
                 document_path_or_url=document_path_or_url,
@@ -1060,6 +1068,9 @@ class LLM:
                 invoke_fn=self._ainvoke_llm,
                 **kwargs
             )
+            if inspect.isawaitable(result):
+                result = await result
+            return result.content if isinstance(result, AIMessage) else result
 
     def _invoke_llm(self, llm, prompt, stop=[], **kwargs):
         """Sync LLM invocation"""

@@ -59,7 +59,7 @@ def decode_by_line(texts, encoding="utf-8", verbose=1):
                 continue
             text += line
         new_texts.append(text)
-    pct = round((skips * 1.0 / num_lines) * 100, 1)
+    pct = round((skips * 1.0 / num_lines) * 100, 1) if num_lines else 0.0
     if verbose:
         print("skipped %s lines (%s%%) due to character decoding errors" % (skips, pct))
         if pct > 10:
@@ -148,8 +148,9 @@ def split_chinese(texts):
 def get_random_colors(n, name="hsv", hex_format=True):
     """Returns a function that maps each index in 0, 1, ..., n-1 to a distinct
     RGB color; the keyword argument name must be a standard mpl colormap name."""
-    from matplotlib import pyplot as plt
-    cmap = plt.cm.get_cmap(name, n)
+    from matplotlib import colormaps
+    from matplotlib.colors import rgb2hex
+    cmap = colormaps[name].resampled(n)
     result = []
     for i in range(n):
         color = cmap(i)

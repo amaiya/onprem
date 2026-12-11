@@ -1063,30 +1063,33 @@ def load_web_document(url, username=None, password=None):
             filename += '.html'  # Default fallback
 
     # Download the file to a temporary location
+    response = requests.get(url, timeout=30, auth=auth)
+    response.raise_for_status()
+    # Close the temp file before loading it: closing flushes the write buffer
+    # (otherwise small downloads are read back as empty), and Windows cannot
+    # reopen a NamedTemporaryFile while it is still open.
     with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as temp_file:
+        temp_file.write(response.content)
+        temp_path = temp_file.name
+
+    try:
+        # Use load_single_document to extract text
+        docs = load_single_document(temp_path)
+
+        # Update source to original URL
+        if docs:
+            for doc in docs:
+                doc.metadata['source'] = url
+                doc.metadata['original_source'] = url
+
+        return docs
+
+    finally:
+        # Clean up temporary file
         try:
-            response = requests.get(url, timeout=30, auth=auth)
-            response.raise_for_status()
-            temp_file.write(response.content)
-            temp_path = temp_file.name
-
-            # Use load_single_document to extract text
-            docs = load_single_document(temp_path)
-
-            # Update source to original URL
-            if docs:
-                for doc in docs:
-                    doc.metadata['source'] = url
-                    doc.metadata['original_source'] = url
-
-            return docs
-
-        finally:
-            # Clean up temporary file
-            try:
-                os.unlink(temp_path)
-            except:
-                pass
+            os.unlink(temp_path)
+        except OSError:
+            pass
 
 
 def load_spreadsheet_documents(file_path, text_column, metadata_columns=None, sheet_name=None):

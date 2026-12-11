@@ -7,6 +7,9 @@ ignored and doesn't affect functionality.
 from onprem import LLM, utils as U
 import os, tempfile, shutil, argparse, numpy as np
 
+# sample_data/ is shared with the unit tests and lives one level up (nbs/tests/sample_data)
+SAMPLE_DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'sample_data')
+
 
 def download_or_copy_local(relative_path, target_path):
     """
@@ -16,7 +19,7 @@ def download_or_copy_local(relative_path, target_path):
         relative_path: Path relative to sample_data directory (e.g., 'ktrain_paper/ktrain_paper.pdf')
         target_path: Destination path to copy/download the file to
     """
-    local_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'sample_data', relative_path)
+    local_path = os.path.join(SAMPLE_DATA, relative_path)
     if os.path.exists(local_path):
         shutil.copy(local_path, target_path)
     else:
@@ -521,7 +524,7 @@ def test_extraction(**kwargs):
     If there is no author mentioned in the text, output NA.
     ###{text}###
     """
-    fpath = os.path.join( os.path.dirname(os.path.realpath(__file__)), 'sample_data/ktrain_paper/ktrain_paper.pdf')
+    fpath = os.path.join(SAMPLE_DATA, 'ktrain_paper/ktrain_paper.pdf')
     df = extractor.apply(prompt, fpath=fpath, pdf_pages=[1], stop=[])
     #print(df.loc[df['Extractions'] != 'NA'].Extractions[0])
     author = df.loc[~df['Extractions'].isin(['NA', 'Author: NA'])].Extractions.values.tolist()[0]
@@ -629,7 +632,7 @@ def test_loading(**kwargs):
     from onprem.utils import segment
 
     # test markdown and extra/custom fields
-    fpath = os.path.join( os.path.dirname(os.path.realpath(__file__)), 'sample_data/ktrain_paper/ktrain_paper.pdf')
+    fpath = os.path.join(SAMPLE_DATA, 'ktrain_paper/ktrain_paper.pdf')
     docs = load_single_document(fpath, pdf_markdown=True,
                                 store_md5=True, store_mimetype=True, store_file_dates=True,
                                 text_callables={'FIRST_PARAGRAPH':lambda text:text.split("\n\n")[0]},
@@ -658,7 +661,7 @@ def test_loading(**kwargs):
 
 
     # test paragraph chunking on TXT
-    sotu_folder = os.path.join( os.path.dirname(os.path.realpath(__file__)), 'sample_data/sotu')
+    sotu_folder = os.path.join(SAMPLE_DATA, 'sotu')
     docs = process_folder(sotu_folder, preserve_paragraphs=True)
     assert(len(list(docs)) == 359)
 
@@ -708,7 +711,7 @@ def test_loading(**kwargs):
 
     # test ocr
     print('Testing OCR ...', end='')
-    fpath = os.path.join( os.path.dirname(os.path.realpath(__file__)), 'sample_data/ocr_document/lynn1975.pdf')
+    fpath = os.path.join(SAMPLE_DATA, 'ocr_document/lynn1975.pdf')
     docs_ocred = load_single_document(fpath)
     ocr_text = '\n'.join(d.page_content for d in docs_ocred)
     assert('EXECUTIVE' in ocr_text and 'Lynn' in ocr_text), 'OCRed text not found'
@@ -723,7 +726,7 @@ def test_pdftables(**kwargs):
     Not currently run as test_pdf also tests tables
     """
     from onprem.ingest.pdftables import PDFTables
-    fpath = os.path.join( os.path.dirname(os.path.realpath(__file__)), 'sample_data/billionaires/The_Worlds_Billionaires.pdf')
+    fpath = os.path.join(SAMPLE_DATA, 'billionaires/The_Worlds_Billionaires.pdf')
     pdftab = PDFTables.from_file(fpath, verbose=True)
     assert len(pdftab.dfs) > 30
     assert len(pdftab.captions) > 30
@@ -887,7 +890,7 @@ def test_search(**kwargs):
     """
     from onprem.ingest.stores import SparseStore
     from onprem.ingest import load_single_document, chunk_documents
-    docs = load_single_document('sample_data/ktrain_paper/ktrain_paper.pdf',
+    docs = load_single_document(os.path.join(SAMPLE_DATA, 'ktrain_paper/ktrain_paper.pdf'),
                                 store_md5=True)
     docs = chunk_documents(docs, chunk_size=500, chunk_overlap=50)
     se = SparseStore.create()

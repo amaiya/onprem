@@ -206,12 +206,13 @@ class RAGPipeline:
         
         return docs
     
-    def _generate_answer(self, question: str, context: str, **kwargs) -> str:
+    def _generate_answer(self, question: str, context: str,
+                         qa_template: Optional[str] = None, **kwargs) -> str:
         """
         Generate answer using the language model.
         """
         prompt = format_string(
-            self.qa_template,
+            qa_template or self.qa_template,
             question=question,
             context=context
         )
@@ -322,7 +323,7 @@ class RAGPipeline:
             docs = [Document(page_content=c, metadata={'source': '<SUBANSWER>'}) for c in contexts]
             context = "\n\n".join(contexts)
         
-        answer = self._generate_answer(question, context, **kwargs)
+        answer = self._generate_answer(question, context, qa_template, **kwargs)
         
         return {
             'question': question,

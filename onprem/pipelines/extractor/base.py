@@ -66,8 +66,9 @@ class Extractor:
         if pdf_pages and kwargs.get('pdf_markdown', False):
             raise ValueError('The parameters pdf_pages and pdf_markdown are mutually exclusive.')
 
-        # setup extraction prompt
-        extraction_prompt = ex_prompt_template if self.prompt_template is None else self.prompt_template.format(**{'prompt': ex_prompt_template})
+        # setup extraction prompt (self.prompt_template is passed to LLM.prompt
+        # below rather than pre-applied here, so it is applied exactly once)
+        extraction_prompt = ex_prompt_template
 
         # extract text
         if not content:
@@ -93,11 +94,13 @@ class Extractor:
                 output = self.llm.pydantic_prompt(prompt, pydantic_model,
                                                   attempt_fix=attempt_fix,
                                                   fix_llm=fix_llm,
-                                                  stop=stop)
+                                                  stop=stop,
+                                                  prompt_template=self.prompt_template)
                 output = output if isinstance(output, str) else output.model_dump_json()
                 extractions.append(output)
             else:
-                extractions.append(self.llm.prompt(prompt, stop=stop))
+                extractions.append(self.llm.prompt(prompt, stop=stop,
+                                                   prompt_template=self.prompt_template))
             texts.append(chunk)
         df = pd.DataFrame({'Extractions':extractions, 'Texts':texts})
         return df

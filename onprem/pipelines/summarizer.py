@@ -143,26 +143,47 @@ class Summarizer:
         return summary
 
     
-    def _wrap(self, template: str) -> str:
-        """Wrap a prompt template in the model's prompt_template (if set)."""
-        if self.prompt_template:
-            return format_string(self.prompt_template, prompt=template)
-        return template
+    def _prompt(self, prompt: str) -> str:
+        """
+        Send a prompt to the LLM using this summarizer's prompt_template.
+        The template is passed to `LLM.prompt` (rather than pre-applied here)
+        so it is applied exactly once.
+        """
+        return self.llm.prompt(prompt, prompt_template=self.prompt_template).strip()
 
     def _count_tokens(self, text: str) -> int:
         """
-        Estimate the number of tokens in `text`. Uses the backend's tokenizer
-        when available (LlamaCpp/HFPipeline expose `get_num_tokens`); otherwise
-        falls back to a ~4-chars-per-token approximation (adequate for the
-        `token_max` grouping heuristic, and works for all backends).
+        Estimate the number of tokens in `text`. Uses the backend's own tokenizer
+        when it has one (e.g., LlamaCpp/HFPipeline, or ChatOpenAI via tiktoken);
+        otherwise falls back to a ~4-chars-per-token approximation (adequate for
+        the `token_max` grouping heuristic, and works for all backends).
+
+        LangChain's default `get_num_tokens` is not used: it downloads a GPT-2
+        tokenizer from Hugging Face and silently returns 0 when offline.
         """
         backend = getattr(self.llm, 'llm', None)
-        if backend is not None and hasattr(backend, 'get_num_tokens'):
+        if backend is not None and self._has_own_tokenizer(backend):
             try:
-                return backend.get_num_tokens(text)
+                n = backend.get_num_tokens(text)
+                if n > 0 or not text:
+                    return n
             except Exception:
                 pass
         return max(1, len(text) // 4)
+
+    @staticmethod
+    def _has_own_tokenizer(backend) -> bool:
+        """True if `backend` counts tokens with its own tokenizer rather than LangChain's GPT-2 default."""
+        if not hasattr(backend, 'get_num_tokens'):
+            return False
+        from langchain_core.language_models.base import BaseLanguageModel
+        if not isinstance(backend, BaseLanguageModel):
+            return True  # onprem's own backends (LlamaCpp, HFPipeline)
+        if getattr(backend, 'custom_get_token_ids', None) is not None:
+            return True
+        cls = type(backend)
+        return (cls.get_num_tokens is not BaseLanguageModel.get_num_tokens or
+                cls.get_token_ids is not BaseLanguageModel.get_token_ids)
 
     def _split_text(self, text: str, chunk_size: int, chunk_overlap: int) -> List[str]:
         """Split `text` into character-based chunks with optional overlap."""
@@ -199,14 +220,14 @@ class Summarizer:
         if max_chunks_to_use:
             split_docs = split_docs[:max_chunks_to_use]
 
-        map_template = self._wrap(self.map_prompt)
-        reduce_template = self._wrap(self.reduce_prompt)
+        map_template = self.map_prompt
+        reduce_template = self.reduce_prompt
 
         # --- Map: summarize each chunk ---
         summaries = []
         for chunk in split_docs:
             prompt = format_string(map_template, docs=chunk)
-            summaries.append(self.llm.prompt(prompt).strip())
+            summaries.append(self._prompt(prompt))
 
         # --- Reduce: iteratively collapse until a single summary remains ---
         while len(summaries) > 1:
@@ -216,12 +237,12 @@ class Summarizer:
             for group in groups:
                 combined = "\n\n".join(group)
                 prompt = format_string(reduce_template, docs=combined)
-                new_summaries.append(self.llm.prompt(prompt).strip())
+                new_summaries.append(self._prompt(prompt))
             # guard against no progress (single oversized item)
             if len(new_summaries) >= len(summaries):
                 combined = "\n\n".join(summaries)
                 prompt = format_string(reduce_template, docs=combined)
-                summaries = [self.llm.prompt(prompt).strip()]
+                summaries = [self._prompt(prompt)]
                 break
             summaries = new_summaries
 
@@ -255,8 +276,8 @@ class Summarizer:
         refine that summary with each subsequent chunk using `refine_prompt`
         (which has `{existing_answer}` and `{text}` placeholders).
         """
-        base_template = self._wrap(self.refine_base_prompt)
-        refine_template = self._wrap(self.refine_prompt)
+        base_template = self.refine_base_prompt
+        refine_template = self.refine_prompt
 
         split_docs = self._split_documents(docs, chunk_size, chunk_overlap)
         if max_chunks_to_use:
@@ -266,12 +287,12 @@ class Summarizer:
             return ""
 
         # initial summary from the first chunk
-        summary = self.llm.prompt(format_string(base_template, text=split_docs[0])).strip()
+        summary = self._prompt(format_string(base_template, text=split_docs[0]))
 
         # refine with each subsequent chunk
         for chunk in split_docs[1:]:
             prompt = format_string(refine_template, existing_answer=summary, text=chunk)
-            summary = self.llm.prompt(prompt).strip()
+            summary = self._prompt(prompt)
 
         return summary
 

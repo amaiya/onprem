@@ -89,6 +89,10 @@ target/
 # Model training/test checkpoints
 nbs/tests/checkpoints/
 
+# Created by nbdev-export (add_init) because the Streamlit pages are .py files;
+# it is not wanted there. Also excluded from builds in MANIFEST.in.
+onprem/app/pages/__init__.py
+
 # pyenv
 .python-version
 

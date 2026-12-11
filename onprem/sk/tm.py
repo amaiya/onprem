@@ -13,6 +13,10 @@ TopicModel module
 """
 
 import math
+import os
+import pickle
+import re
+import warnings
 import numpy as np
 import pandas as pd
 from typing import Optional, Union, List, Any
@@ -177,7 +181,8 @@ class TopicModel:
         max_iter = lda_max_iter if lda_max_iter is not None else max_iter
         if hyperparam_kwargs is None:
             hyperparam_kwargs = {}
-        alpha = hyperparam_kwargs.get("alpha", 5.0 / n_topics)
+        # scikit-learn requires doc_topic_prior <= 1, so cap the default for n_topics < 5
+        alpha = hyperparam_kwargs.get("alpha", min(1.0, 5.0 / n_topics))
         nmf_alpha_W = hyperparam_kwargs.get("nmf_alpha_W", 0.0)
         nmf_alpha_H = hyperparam_kwargs.get("nmf_alpha_H", "same")
         beta = hyperparam_kwargs.get("beta", 0.01)
@@ -193,7 +198,7 @@ class TopicModel:
                     r"(?u)\b\w+\b" if token_pattern is None else token_pattern
                 )
             if U.is_nospace_lang(lang):
-                texts = U.spit_chinese(texts)
+                texts = U.split_chinese(texts)
             if self.verbose:
                 print("lang: %s" % (lang))
 
@@ -499,7 +504,7 @@ class TopicModel:
         if not topic_ids:
             topic_ids = list(range(self.n_topics))
         docs = self.get_docs(topic_ids)
-        return [x[0] for x in docs]
+        return [x["text"] for x in docs]
 
     def predict(self, texts:List[str], threshold:Optional[float]=None, harden:bool=False):
         """
@@ -520,6 +525,8 @@ class TopicModel:
                 (np.ndarray, np.ndarray): topic distribution and boolean array
         """
         self._check_model()
+        if U.is_nospace_lang(U.detect_lang(texts)):
+            texts = U.split_chinese(texts)  # match the segmentation used in train()
         transformed_texts = self.vectorizer.transform(texts)
         X_topics = self.model.transform(transformed_texts)
         _idx = np.array([True] * len(texts))
@@ -572,6 +579,10 @@ class TopicModel:
         """
 
         # error-checking
+        if texts is not None and doc_topics is not None:
+            raise ValueError("texts is mutually-exclusive with doc_topics")
+        if texts is None and doc_topics is None:
+            raise ValueError("One of texts or doc_topics is required.")
         if texts is not None:
             length = len(texts)
         else:
@@ -580,10 +591,6 @@ class TopicModel:
             raise ValueError(
                 "length of colors is not consistent with length of texts or doctopics"
             )
-        if texts is not None and doc_topics is not None:
-            raise ValueError("texts is mutually-exclusive with doc_topics")
-        if texts is None and doc_topics is None:
-            raise ValueError("One of texts or doc_topics is required.")
         if extra_info:
             invalid_keys = ["x", "y", "topic", "fill_color"]
             for k in extra_info.keys():
@@ -616,6 +623,7 @@ class TopicModel:
                 print("done.")
 
         # reduce to 2-D
+        from sklearn.manifold import TSNE
         if self.verbose:
             print("reducing to 2 dimensions...", end="")
         tsne_model = TSNE(
@@ -658,7 +666,7 @@ class TopicModel:
         # title=title,
         # tools="pan,wheel_zoom,box_zoom,reset,hover,previewsave",
         # x_axis_type=None, y_axis_type=None, min_border=1)
-        p.circle("x", "y", size=point_size, source=source, fill_color="fill_color")
+        p.scatter("x", "y", size=point_size, source=source, fill_color="fill_color")
         bp.show(p)
         if filepath is not None:
             bp.output_file(filepath)
@@ -828,18 +836,15 @@ class TopicModel:
         docs = self.get_docs(topic_ids=topic_ids, doc_ids=doc_ids)
 
         # search
-        mb = master_bar(range(1))
+        from tqdm import tqdm
         results = []
-        for i in mb:
-            for doc in progress_bar(docs, parent=mb):
-                text = doc["text"]
-                if not case_sensitive:
-                    text = text.lower()
-                matches = pattern.findall(text)
-                if matches:
-                    results.append(doc)
-            if self.verbose:
-                mb.write("done.")
+        for doc in tqdm(docs, disable=not self.verbose):
+            text = doc["text"]
+            if not case_sensitive:
+                text = text.lower()
+            matches = pattern.findall(text)
+            if matches:
+                results.append(doc)
         return results
 
     def _rank_documents(self, texts:list, doc_topics=None):

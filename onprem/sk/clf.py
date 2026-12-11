@@ -42,7 +42,7 @@ class Classifier:
         """
         instantiate a classifier with an optional previously-saved model
         """
-        self.model = None
+        self.model = model
 
     def create_model(self, ctype:str, texts:list=None, use_tfidf:bool=False, **kwargs):
         """
@@ -214,6 +214,8 @@ class Classifier:
           x_test(list or np.ndarray or str): array of texts on which to make predictions or a string representing text
         ```
         """
+        if self.model is None:
+            raise ValueError("model is None - call fit or load to set the model")
         if return_proba and not hasattr(self.model["clf"], "predict_proba"):
             raise ValueError(
                 "%s does not support predict_proba" % (type(self.model["clf"]).__name__)
@@ -223,8 +225,6 @@ class Classifier:
         lang = U.detect_lang(x_test)
         if U.is_chinese(lang):
             x_test = U.split_chinese(x_test)
-        if self.model is None:
-            raise ValueError("model is None - call fit or load to set the model")
         if return_proba:
             predicted = self.model.predict_proba(x_test)
         else:
@@ -295,6 +295,7 @@ class NBSVM(BaseEstimator, LinearClassifierMixin, SparseCoefMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        y = np.asarray(y)
         self.classes_ = np.unique(y)
         if len(self.classes_) == 2:
             coef_, intercept_ = self._fit_binary(X, y)

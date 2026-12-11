@@ -60,6 +60,12 @@ onprem = [
 branch = 'master'
 custom_sidebar = true
 
+[tool.pytest.ini_options]
+# Default `pytest` runs only the fast, mocked unit tests (no models, no network).
+# The integration suites in nbs/tests/ can still be run explicitly by path.
+testpaths = ["nbs/tests/unit"]
+addopts = ["--strict-markers", "--tb=short"]
+
 
 # Notes:
 # pinning to ChromaDB due to backwards compatibility issues

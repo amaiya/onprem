@@ -5,6 +5,8 @@ recursive-exclude * __pycache__
 
 # Explicitly include the pages directory and its content
 recursive-include onprem/app/pages *.py
+# ...except the empty __init__.py that nbdev-export creates there
+exclude onprem/app/pages/__init__.py
 
 # Include Streamlit configuration
 recursive-include onprem/app/.streamlit *.toml

@@ -468,7 +468,7 @@ class FewShotClassifier(ClassifierBase):
         
         self.model_id_or_path = model_id_or_path
         if use_smaller and model_id_or_path != DEFAULT_SETFIT_MODEL:
-            warnings.warn(f'Over-writing supplied model ({model_id_or_path}) with {SMALL_MODEL} because use_smaller=True.')
+            warnings.warn(f'Over-writing supplied model ({model_id_or_path}) with {SMALL_SETFIT_MODEL} because use_smaller=True.')
         self.model_id_or_path = SMALL_SETFIT_MODEL if use_smaller else self.model_id_or_path
         self.model = SetFitModel.from_pretrained(self.model_id_or_path, **kwargs)
         self.predict = self.model.predict
