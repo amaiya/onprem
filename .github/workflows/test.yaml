@@ -6,4 +6,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    steps: [uses: fastai/workflows/nbdev3-ci@master]
+    steps:
+      - uses: fastai/workflows/nbdev3-ci@master
+        with:
+          # Notebook tests are disabled by nbs/.notest (they only run show_doc cells),
+          # so the real tests are the pytest unit tests in nbs/tests/unit.
+          setup: python -m pytest

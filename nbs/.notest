@@ -1,0 +1,4 @@
+# nbdev-test skips every notebook in a folder containing a file named `.notest`.
+# The library notebooks contain no test cells (only show_doc and #| notest cells),
+# so running them just cost ~35s in nbdev-prepare. Tests live in nbs/tests/unit
+# and run with `pytest`. To test a notebook anyway: nbdev-test --ignore-fname none nbs/foo.ipynb
