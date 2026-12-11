@@ -262,10 +262,16 @@ class AgentExecutor:
         ]
         return imports, constants
 
-    def _write_custom_tools(self, tools_dir: Path):
-        """Write custom tool functions to Python files in the tools directory."""
+    def _write_custom_tools(self, tools_dir: Path) -> Dict[Path, Optional[bytes]]:
+        """
+        Write custom tool functions to Python files in the tools directory.
+
+        Returns a dict mapping each file written to its previous contents (None if the
+        file did not exist), so the caller can undo exactly what was written.
+        """
+        written = {}
         if not self.custom_tools:
-            return
+            return written
 
         tools_dir.mkdir(parents=True, exist_ok=True)
 
@@ -378,12 +384,31 @@ class AgentExecutor:
                 file_content += "\n".join(constants) + "\n\n"
             file_content += source
 
-            # Write to file
+            # Write to file, remembering any file it replaces
             tool_file = tools_dir / f"{func_name}.py"
+            if tool_file not in written:
+                written[tool_file] = tool_file.read_bytes() if tool_file.exists() else None
             tool_file.write_text(file_content)
 
             if self.verbose:
                 print(f"✓ Wrote custom tool '{func_name}' to {tool_file}")
+
+        return written
+
+    @staticmethod
+    def _remove_custom_tools(written: Dict[Path, Optional[bytes]], created_dirs: List[Path]):
+        """Undo `_write_custom_tools`: restore replaced files, delete new ones and new dirs."""
+        for tool_file, previous in written.items():
+            if previous is None:
+                tool_file.unlink(missing_ok=True)
+            else:
+                tool_file.write_bytes(previous)
+        # Remove only directories this run created, deepest first, and only if now empty
+        for d in sorted(created_dirs, key=lambda p: len(p.parts), reverse=True):
+            try:
+                d.rmdir()
+            except OSError:
+                pass  # not empty (e.g., the agent added files) or already gone
 
     def _build_sandbox_command(self, task_file: Path) -> List[str]:
         """Build the patchpal-sandbox command."""
@@ -460,8 +485,10 @@ class AgentExecutor:
         # Save current directory
         original_dir = os.getcwd()
 
-        # Track if we created a custom tools directory
-        custom_tools_dir = None
+        # Custom tool files written by this run (path -> previous contents), and the
+        # directories this run had to create, so cleanup removes only what we added
+        written_tools = {}
+        created_dirs = []
 
         try:
             # Change to working directory if specified
@@ -473,10 +500,15 @@ class AgentExecutor:
             # Write custom tools to .patchpal/tools/ directory
             if self.custom_tools:
                 custom_tools_dir = Path('.patchpal/tools')
-                self._write_custom_tools(custom_tools_dir)
+                created_dirs = [d for d in (Path('.patchpal'), custom_tools_dir) if not d.exists()]
+                written_tools = self._write_custom_tools(custom_tools_dir)
 
-            # Create task file in current directory
-            task_file = Path('task_prompt.md')
+            # Create the task file in the current directory (the sandbox only mounts the
+            # working directory) under a unique name, so an existing file is never
+            # overwritten or deleted
+            fd, task_name = tempfile.mkstemp(prefix='.onprem_task_', suffix='.md', dir='.')
+            os.close(fd)
+            task_file = Path(os.path.basename(task_name))
 
             # Add completion promise instruction
             task_with_completion = (
@@ -566,11 +598,10 @@ class AgentExecutor:
                 if task_file.exists():
                     task_file.unlink()
 
-                # Clean up custom tools directory if we created it
-                if custom_tools_dir and custom_tools_dir.exists():
-                    import shutil
-                    shutil.rmtree(custom_tools_dir)
-
         finally:
+            # Remove only the custom tool files (and directories) this run added
+            if written_tools or created_dirs:
+                self._remove_custom_tools(written_tools, created_dirs)
+
             # Restore original directory
             os.chdir(original_dir)

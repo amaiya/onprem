@@ -712,6 +712,8 @@ d = { 'syms': { 'onprem.hf.base': { 'onprem.hf.base.Pipeline': ('hf.base.html#pi
                                                                                                                               'onprem/pipelines/agent/base.py'),
                                              'onprem.pipelines.agent.base.AgentExecutor._write_custom_tools': ( 'pipelines.agent.base.html#agentexecutor._write_custom_tools',
                                                                                                                 'onprem/pipelines/agent/base.py'),
+                                             'onprem.pipelines.agent.base.AgentExecutor._remove_custom_tools': ( 'pipelines.agent.base.html#agentexecutor._remove_custom_tools',
+                                                                                                                 'onprem/pipelines/agent/base.py'),
                                              'onprem.pipelines.agent.base.AgentExecutor._build_sandbox_command': ( 'pipelines.agent.base.html#agentexecutor._build_sandbox_command',
                                                                                                                    'onprem/pipelines/agent/base.py'),
                                              'onprem.pipelines.agent.base.AgentExecutor._build_direct_command': ( 'pipelines.agent.base.html#agentexecutor._build_direct_command',

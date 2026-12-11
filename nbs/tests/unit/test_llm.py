@@ -96,6 +96,16 @@ class TestProcessService:
 class TestLocalModels:
     """llama.cpp paths, with the download and the backend mocked out."""
 
+    @pytest.fixture(autouse=True)
+    def fake_llama_cpp(self, monkeypatch):
+        # LLM.__init__ imports llama_cpp only to check it's installed. It isn't part
+        # of onprem[all] (CI doesn't have it), so stub it out.
+        import sys
+        import types
+        stub = types.ModuleType("llama_cpp")
+        stub.Llama = object
+        monkeypatch.setitem(sys.modules, "llama_cpp", stub)
+
     def test_default_model_triggers_download(self, monkeypatch):
         calls = []
         monkeypatch.setattr(LLM, "download_model",
