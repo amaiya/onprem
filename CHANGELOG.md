@@ -16,6 +16,7 @@ Most recent releases are shown at the top. Each release shows:
 - N/A
 
 ### fixed:
+- Fix multi-line imports and missing constants in AgentExecutor custom tools - thanks to @bardrop (#261)
 - Improved and refactored tests
 
 
