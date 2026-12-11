@@ -7,6 +7,18 @@ Most recent releases are shown at the top. Each release shows:
 - **Fixed**: Bug fixes that don't change documented behaviour
 
 
+## 0.29.1 (TBD)
+
+### new:
+- N/A
+
+### changed
+- N/A
+
+### fixed:
+- Moved decider tests to `nbs/tests/unit`
+
+
 ## 0.29.0 (2026-12-10)
 
 ### new:
