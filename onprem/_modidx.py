@@ -678,6 +678,8 @@ d = { 'syms': { 'onprem.hf.base': { 'onprem.hf.base.Pipeline': ('hf.base.html#pi
                                  'onprem.llm.base.LLM._prompt_internal': ('llm.base.html#llm._prompt_internal', 'onprem/llm/base.py'),
                                  'onprem.llm.base.LLM.prompt': ('llm.base.html#llm.prompt', 'onprem/llm/base.py'),
                                  'onprem.llm.base.LLM.aprompt': ('llm.base.html#llm.aprompt', 'onprem/llm/base.py'),
+                                 'onprem.llm.base.LLM._with_pydantic_fallback': ( 'llm.base.html#llm._with_pydantic_fallback',
+                                                                                  'onprem/llm/base.py'),
                                  'onprem.llm.base.LLM._invoke_llm': ('llm.base.html#llm._invoke_llm', 'onprem/llm/base.py'),
                                  'onprem.llm.base.LLM._ainvoke_llm': ('llm.base.html#llm._ainvoke_llm', 'onprem/llm/base.py'),
                                  'onprem.llm.base.LLM.load_chatbot': ('llm.base.html#llm.load_chatbot', 'onprem/llm/base.py'),

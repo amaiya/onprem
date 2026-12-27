@@ -846,7 +846,14 @@ class LLM:
 
                         # Try native structured output first with kwargs
                         llm = llm.with_structured_output(response_format, **structured_output_kwargs)
-                        # Continue with normal processing using the wrapped LLM
+                        # Continue with normal processing using the wrapped LLM. Some models
+                        # only reject native structured output when called (e.g., Claude
+                        # Opus 5.5 on Bedrock doesn't support forced tool_choice), so fall
+                        # back to pydantic_prompt then too. Not for image/document prompts:
+                        # pydantic_prompt would silently answer without the attachment.
+                        if not image_path_or_url and not document_path_or_url:
+                            invoke_fn = self._with_pydantic_fallback(
+                                invoke_fn, prompt, response_format)
                     except Exception as e:
                         # Fall back to pydantic_prompt for any exception
                         # (NotImplementedError, unsupported parameters, etc.)
@@ -1071,6 +1078,40 @@ class LLM:
             if inspect.isawaitable(result):
                 result = await result
             return result.content if isinstance(result, AIMessage) else result
+
+    def _with_pydantic_fallback(self, invoke_fn, prompt, pydantic_model):
+        """
+        Wrap `invoke_fn` so a failing native structured-output call falls back to
+        `pydantic_prompt`. Works with both the sync and async invocation functions.
+        """
+        import inspect
+
+        def fallback(e):
+            warnings.warn(
+                f"Native structured output failed ({type(e).__name__}: {e}), "
+                f"falling back to pydantic_prompt. "
+                f"This usually indicates your LLM provider or model doesn't fully support native structured outputs. "
+                f"You can call llm.pydantic_prompt() directly, or if using Extractor methods, "
+                f"set use_pydantic_fallback=True to skip this attempt and avoid this warning."
+            )
+            return self.pydantic_prompt(prompt, pydantic_model=pydantic_model)
+
+        if inspect.iscoroutinefunction(invoke_fn):
+            async def ainvoke_with_fallback(llm, *args, **kwargs):
+                try:
+                    return await invoke_fn(llm, *args, **kwargs)
+                except Exception as e:
+                    import asyncio
+                    loop = asyncio.get_running_loop()
+                    return await loop.run_in_executor(None, lambda: fallback(e))
+            return ainvoke_with_fallback
+
+        def invoke_with_fallback(llm, *args, **kwargs):
+            try:
+                return invoke_fn(llm, *args, **kwargs)
+            except Exception as e:
+                return fallback(e)
+        return invoke_with_fallback
 
     def _invoke_llm(self, llm, prompt, stop=[], **kwargs):
         """Sync LLM invocation"""

@@ -697,6 +697,12 @@ class ChatGovCloudBedrock(BaseChatModel):
                     **invoke_kwargs
                 )
 
+            async def ainvoke(self, input_data, **invoke_kwargs):
+                # structured_generate uses the (synchronous) boto3 client, so run it in a
+                # worker thread to keep the event loop free (used by LLM.aprompt)
+                import asyncio
+                return await asyncio.to_thread(self.invoke, input_data, **invoke_kwargs)
+
         return StructuredOutputWrapper(self, pydantic_model)
 
     @property

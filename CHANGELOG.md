@@ -17,6 +17,9 @@ Most recent releases are shown at the top. Each release shows:
 
 ### fixed:
 - Moved decider tests to `nbs/tests/unit`
+- `LLM.prompt` and `LLM.aprompt` with `response_format` now fall back to `pydantic_prompt` when the model rejects native structured output at call time. Before, they raised a `RuntimeError` instead. For example, Claude Opus 5.5 on AWS GovCloud Bedrock doesn't support the forced tool call used for structured output. Image and document prompts still raise the error, because the text-only fallback would silently drop the attachment.
+- `LLM.aprompt` with `response_format` now works with AWS GovCloud Bedrock models. Before, it raised `AttributeError: 'StructuredOutputWrapper' object has no attribute 'ainvoke'` for every GovCloud model. Plain `aprompt` (without `response_format`) wasn't affected.
+- Added an example to the agent examples notebook showing how to turn `AgentExecutor` results into a Pydantic object with `LLM.pydantic_prompt`
 
 
 ## 0.29.0 (2026-12-10)

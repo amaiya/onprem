@@ -306,6 +306,85 @@ class TestResponseFormat:
         assert result.name == "Native"
         assert captured == {"schema": Person, "method": "json_schema", "strict": True}
 
+    def test_falls_back_when_native_call_fails(self, make_llm, monkeypatch):
+        # Some models accept with_structured_output() but reject the call itself, e.g.
+        # Claude Opus 5.5 on Bedrock doesn't support forced tool_choice
+        class Structured:
+            def invoke(self, prompt, **kwargs):
+                raise RuntimeError('tool_choice: type "tool" and "any" are not supported for this model.')
+
+        llm = make_llm(['{"name": "Ada", "age": 36}'])
+        monkeypatch.setattr(type(llm.llm), "with_structured_output",
+                            lambda self, schema, **kw: Structured(), raising=False)
+        with pytest.warns(UserWarning, match="Native structured output failed.*tool_choice"):
+            result = llm.prompt("who?", response_format=Person)
+
+        assert result == Person(name="Ada", age=36)
+        assert "who?" in llm.llm.last_prompt  # fallback got the original prompt
+        assert "JSON" in llm.llm.last_prompt  # ...with pydantic_prompt's format instructions
+
+    @pytest.mark.parametrize("structured", ["ainvoke_raises", "no_ainvoke"])
+    def test_aprompt_falls_back_when_native_call_fails(self, make_llm, monkeypatch, structured):
+        import asyncio
+
+        class Raises:
+            async def ainvoke(self, prompt, **kwargs):
+                raise RuntimeError("not supported for this model")
+
+        class SyncOnly:  # like ChatGovCloudBedrock's structured-output wrapper
+            def invoke(self, prompt, **kwargs):
+                return Person(name="Native", age=1)
+
+        wrapper = Raises() if structured == "ainvoke_raises" else SyncOnly()
+        llm = make_llm(['{"name": "Ada", "age": 36}'])
+        monkeypatch.setattr(type(llm.llm), "with_structured_output",
+                            lambda self, schema, **kw: wrapper, raising=False)
+        with pytest.warns(UserWarning, match="Native structured output failed"):
+            result = asyncio.run(llm.aprompt("who?", response_format=Person))
+        assert result == Person(name="Ada", age=36)
+
+    def test_no_fallback_for_image_prompts(self, make_llm, monkeypatch, tmp_path):
+        # pydantic_prompt only gets the text, so falling back would silently drop the image
+        class Structured:
+            def invoke(self, prompt, **kwargs):
+                raise RuntimeError("boom")
+
+        img = tmp_path / "x.jpg"
+        img.write_bytes(b"\xff\xd8fakejpeg")
+        llm = make_llm(['{"name": "Ada", "age": 36}'])
+        monkeypatch.setattr(type(llm.llm), "with_structured_output",
+                            lambda self, schema, **kw: Structured(), raising=False)
+        with pytest.raises(RuntimeError, match="boom"):
+            llm.prompt("describe", image_path_or_url=str(img), response_format=Person)
+        assert llm.llm.calls == []  # no text-only fallback call was made
+
+
+class TestGovCloudBedrockStructuredOutput:
+    def test_structured_wrapper_supports_ainvoke(self, monkeypatch):
+        # LLM.aprompt calls ainvoke; without it, GovCloud never used native structured output
+        import asyncio
+        import threading
+        from onprem.llm.backends import ChatGovCloudBedrock
+
+        threads = []
+
+        def fake_structured_generate(self, messages, pydantic_model, **kwargs):
+            threads.append(threading.current_thread())
+            assert messages[0].content == "who?"
+            return pydantic_model(name="Ada", age=36)
+
+        monkeypatch.setattr(ChatGovCloudBedrock, "structured_generate", fake_structured_generate)
+        model = ChatGovCloudBedrock(model_id="anthropic.claude", region_name="us-gov-east-1",
+                                    aws_access_key_id="x", aws_secret_access_key="y")
+        wrapper = model.with_structured_output(Person)
+
+        async def run():
+            return await wrapper.ainvoke("who?"), threading.current_thread()
+
+        result, loop_thread = asyncio.run(run())
+        assert result == Person(name="Ada", age=36)
+        assert threads and threads[0] is not loop_thread  # boto3 call kept off the event loop
+
     def test_vllm_json_schema_dict_passed_through(self, make_llm):
         llm = make_llm(['{"name": "Ada", "age": 36}'])
         fmt = {"type": "json_schema", "json_schema": {"name": "person", "schema": {}}}
