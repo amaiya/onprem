@@ -1,19 +1,29 @@
 name: Deploy to GitHub Pages
 
-permissions:
-  contents: write
-  pages: write
-
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-      # Temporary: pin the nbdev toolchain (see .github/ci-constraints.txt)
-      PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci-constraints.txt
-      UV_CONSTRAINT: ${{ github.workspace }}/.github/ci-constraints.txt
-    steps: [uses: fastai/workflows/quarto-ghp3@master]
+    environment:
+      name: github-pages
+      url: ${{ steps.docs.outputs.page_url }}
+    steps:
+      - id: docs
+        uses: AnswerDotAI/workflows/ship-docs@master
+        with:
+          python-version: '3.12'

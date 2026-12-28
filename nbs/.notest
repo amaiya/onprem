@@ -1,4 +1,5 @@
-# nbdev-test skips every notebook in a folder containing a file named `.notest`.
+# ship-test skips every notebook in a folder containing a file named `.notest`.
 # The library notebooks contain no test cells (only show_doc and #| notest cells),
-# so running them just cost ~35s in nbdev-prepare. Tests live in nbs/tests/unit
-# and run with `pytest`. To test a notebook anyway: nbdev-test --ignore-fname none nbs/foo.ipynb
+# so running them only adds time. Tests live in nbs/tests/unit and run with `pytest`
+# (ship-test runs them too, via `testpaths`). To test a notebook anyway:
+# ship-test --ignore-fname none nbs/foo.ipynb

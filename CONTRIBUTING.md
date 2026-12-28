@@ -9,7 +9,9 @@ We are happy to accept your contributions to make `onprem` better! To avoid unne
 
 ## Developing locally
 
-This project was developed with [nbdev](https://github.com/fastai/nbdev).  All code with the exception of `webapp.py` and `console.py` are maintained in notebooks under the `nbs`.  Before contributing, we recommend going through tne [nbdev tutorial](https://nbdev.fast.ai/tutorials/tutorial.html).
+This project is developed with [fastship](https://ship.fast.ai/getting_started.html) (the successor to nbdev).  All code with the exception of `webapp.py` and `console.py` are maintained in notebooks under the `nbs`.  Before contributing, we recommend going through the [fastship getting started guide](https://ship.fast.ai/getting_started.html).
+
+After editing a notebook, run `ship-export` to regenerate the `onprem` modules, `pytest` to run the unit tests, and `ship-docs --strict` to build the documentation site into `_docs/`.
 
 We suggest cloning the repository and then checking out the documentation and notebooks under `nbs` for information on how to call various methods. Documentation is auto-generated from the notebooks.
 

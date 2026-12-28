@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{name = "Arun S. Maiya", email = "arun@maiya.net"}]
-keywords = ['nbdev', 'jupyter', 'notebook', 'python']
+keywords = ['fastship', 'jupyter', 'notebook', 'python']
 classifiers = ["Natural Language :: English", "Intended Audience :: Developers", "Development Status :: 4 - Beta", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
 dependencies = ['requests', 'tqdm', 'charset_normalizer', 'pyparsing', 'numpy', 'pandas', 'whoosh-reloaded', 'litellm', 'huggingface_hub', 'langchain', 'langchain-core', 'langchain-text-splitters', 'langchain_litellm', 'langchain-openai']
 
@@ -19,11 +19,11 @@ dependencies = ['requests', 'tqdm', 'charset_normalizer', 'pyparsing', 'numpy', 
 Repository = "https://github.com/amaiya/onprem"
 Documentation = "https://amaiya.github.io/onprem"
 
-[project.entry-points.nbdev]
+[project.entry-points.fastship]
 onprem = "onprem._modidx:d"
 
 [project.optional-dependencies]
-dev = ['nbdev', 'pytest', 'onprem[all]']
+dev = ['fastship', 'pytest', 'onprem[all]']
 chroma = ['langchain_chroma', 'chromadb']
 elasticsearch = ['elasticsearch']
 sharepoint = ['requests_ntlm']
@@ -56,10 +56,6 @@ onprem = [
     "app/pages/*.py"
 ]
 
-[tool.nbdev]
-branch = 'master'
-custom_sidebar = true
-
 [tool.pytest.ini_options]
 # Default `pytest` runs only the fast, mocked unit tests (no models, no network).
 # The integration suites in nbs/tests/ can still be run explicitly by path.
@@ -72,3 +68,57 @@ addopts = ["--strict-markers", "--tb=short"]
 # pinning: pymupdf4llm==0.0.17 because later versions produce lower-quality outputs based on tests
 # downloads: nltk punkt/averaged_perceptron_tagger (required by utils.extract_noun_phrases)
 # downloads: models for infer_table_structure and ocr (required by load_single_document)
+
+[tool.fastship]
+ship-path = "nbs"
+branch = 'master'
+math = "dollars"
+title = "onprem"
+site-url = "https://amaiya.github.io/onprem"
+description = "A tool for running on-premises large language models on non-public data"
+open-graph = true
+twitter-card = true
+toc = true
+# Sidebar sections (ported from the old Quarto nbs/sidebar.yml)
+sidebar-links = [
+    "index",
+    { text = "Examples", children = [
+        "99a_examples",
+        "99b_examples_rag",
+        "99d_examples_semantic",
+        "99e_examples_guided_prompts",
+        "99f_examples_summarization",
+        "99g_examples_information_extraction",
+        "99h_examples_classification",
+        "99i_examples_qualitative_survey_analysis",
+        "99j_examples_legal_analysis",
+        "99k_examples_agent",
+        "99m_examples_text_extraction",
+        "99n_examples_decision_models",
+        "99x_examples_openai",
+        "99l_examples_vectorstore_factory",
+        "workflows",
+        "99z_webapp",
+    ] },
+    { text = "Source", children = [
+        "00_llm.base",
+        "00_llm.helpers",
+        "00_llm.backends",
+        "01_ingest.base",
+        "01_ingest.helpers",
+        "01_ingest.stores.base",
+        "01_ingest.stores.factory",
+        "01_ingest.stores.dense",
+        "01_ingest.stores.sparse",
+        "01_ingest.stores.dual",
+        "02_utils",
+        "04_pipelines.rag",
+        "04_pipelines.extractor.base",
+        "04_pipelines.extractor.models",
+        "04_pipelines.summarizer",
+        "04_pipelines.classifier",
+        "04_pipelines.guider",
+        "04_pipelines.decider",
+        "04_pipelines.agent.base",
+    ] },
+]
