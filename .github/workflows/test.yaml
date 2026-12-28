@@ -6,6 +6,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # Temporary: pin the nbdev toolchain (see .github/ci-constraints.txt)
+      PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci-constraints.txt
+      UV_CONSTRAINT: ${{ github.workspace }}/.github/ci-constraints.txt
     steps:
       - uses: fastai/workflows/nbdev3-ci@master
         with:

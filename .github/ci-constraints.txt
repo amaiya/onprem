@@ -1,0 +1,11 @@
+# Temporary pins for the nbdev toolchain in CI (applied via PIP_CONSTRAINT/UV_CONSTRAINT in
+# .github/workflows/test.yaml). Newer releases broke `import nbdev`: pyskills 0.0.59 removed
+# `_fmt_sect` (imported by aai-octavo 0.0.8) and fastcore 2.3.43+ (possibly earlier) removed
+# `_dir_line` (imported by nbdev 3.3.38). These are the versions in the known-good local virtual
+# environment.
+# Remove this file and the env vars once nbdev/aai-octavo releases work with the latest deps.
+nbdev==3.3.38
+aai-octavo==0.0.8
+pyskills==0.0.46
+fastcore==2.3.19
+execnb==0.4.1
