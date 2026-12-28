@@ -7,13 +7,13 @@ Most recent releases are shown at the top. Each release shows:
 - **Fixed**: Bug fixes that don't change documented behaviour
 
 
-## 0.29.1 (TBD)
+## 0.29.1 (2026-12-28)
 
 ### new:
 - N/A
 
 ### changed
-- N/A
+- Migrated to `fastship`, as `nbdev` is now archived.
 
 ### fixed:
 - Moved decider tests to `nbs/tests/unit`
